@@ -1778,7 +1778,16 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         }
 
         // Update/Create post record accordingly, based on incoming flags.
-        $updated_post = ( $params['post_state'] == 'new' ) ? DT_Posts::create_post( 'reports', $updates, false, false ) : DT_Posts::update_post( 'reports', $params['post_id'], $updates, false, false );
+        if ( $params['post_state'] == 'new' ) {
+            $updated_post = DT_Posts::create_post( 'reports', $updates, false, false );
+        } else {
+            // Run as the link user so core permission checks apply.
+            $original_user_id = get_current_user_id();
+            wp_set_current_user( (int) $params['parts']['post_id'] );
+            $updated_post = DT_Posts::update_post( 'reports', $params['post_id'], $updates, false, true );
+
+            wp_set_current_user( $original_user_id );
+        }
         if ( empty( $updated_post ) || is_wp_error( $updated_post ) ) {
             if ( is_wp_error( $updated_post ) ) {
                 dt_write_log( $updated_post );
