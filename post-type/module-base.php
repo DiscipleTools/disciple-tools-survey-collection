@@ -722,16 +722,16 @@ class Disciple_Tools_Survey_Collection_Base extends DT_Module_Base {
                 $accountability_days_since = round( ( time() - $accountability_ts ) / 86400 /* Days in secs! */ );
             }
 
-            // Revert to original user.
-            if ( ! empty( $original_user ) && isset( $original_user->ID ) ) {
-                wp_set_current_user( $original_user->ID );
-            }
-
             // Capture miscellaneous stats.
             $statistics['misc'] = [
                 'active_groups' => $active_groups_latest_total,
                 'accountability_days_since' => ( $accountability_days_since >= 0 ) ? $accountability_days_since : '-'
             ];
+        }
+
+        // Revert to original user.
+        if ( ! empty( $original_user ) && isset( $original_user->ID ) ) {
+            wp_set_current_user( $original_user->ID );
         }
 
         return $statistics;
