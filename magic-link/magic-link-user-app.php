@@ -1551,7 +1551,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Fetch corresponding reports post record.
         $response = [];
-        $post     = DT_Posts::get_post( 'reports', $params['post_id'], false );
+        $post     = $this->is_link_user_report( $params['post_id'], $user_id ) ? DT_Posts::get_post( 'reports', $params['post_id'], false ) : null;
         if ( ! empty( $post ) && ! is_wp_error( $post ) ) {
 
             // Now, source corresponding fields for given link object.
@@ -1595,6 +1595,11 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         }
 
         return $response;
+    }
+
+    // The survey app only works on reports assigned to the link's user.
+    private function is_link_user_report( $post_id, $user_id ): bool {
+        return get_post_type( (int) $post_id ) === 'reports' && get_post_meta( (int) $post_id, 'assigned_to', true ) === 'user-' . (int) $user_id;
     }
 
     private function is_field_enabled( $link_obj, $field_id ): bool {
@@ -1781,6 +1786,8 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         // Update/Create post record accordingly, based on incoming flags.
         if ( $params['post_state'] == 'new' ) {
             $updated_post = DT_Posts::create_post( 'reports', $updates, false, false );
+        } else if ( ! $this->is_link_user_report( $params['post_id'], $params['parts']['post_id'] ) ) {
+            $updated_post = null;
         } else {
             // Run as the link user so core permission checks apply.
             $original_user_id = get_current_user_id();
