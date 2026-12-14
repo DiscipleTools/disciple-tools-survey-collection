@@ -318,8 +318,6 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 ]
             ] ) ?>][0];
 
-            console.log(jsObject);
-
             /**
              * Fetch assigned reports
              */
