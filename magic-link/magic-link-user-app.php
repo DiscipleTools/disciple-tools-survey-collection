@@ -318,8 +318,6 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 ]
             ] ) ?>][0];
 
-            console.log(jsObject);
-
             /**
              * Fetch assigned reports
              */
@@ -373,9 +371,10 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 // Iterate over returned posts
                 if (data['posts']) {
                     data['posts'].forEach(v => {
-                        let html = `<tr id="report_${window.lodash.escape(v.id)}" class="report-list-item" onclick="get_assigned_report_details('${window.lodash.escape(v.id)}', '${window.lodash.escape(v.name)}');">
+                        let html = jQuery(`<tr id="report_${window.lodash.escape(v.id)}" class="report-list-item">
                                 <td>${window.lodash.escape(v.name)}</td>
-                            </tr>`;
+                            </tr>`);
+                        html.on('click', () => get_assigned_report_details(v.id, v.name));
                         table.find('tbody').append(html);
                     });
                 }
@@ -435,7 +434,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 if (dialog && field['name'] && field['description']) {
 
                     // Update dialog div
-                    $(dialog).empty().append(field['description']);
+                    $(dialog).empty().text(field['description']);
 
                     // Refresh dialog config
                     dialog.dialog({
@@ -553,7 +552,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 let report_name = jQuery('#report_name');
 
                 // Update report name
-                report_name.html(post_name);
+                report_name.text(post_name);
 
                 // Refresh report list item highlights
                 window.refresh_report_list_item_highlights(post_id);
@@ -1435,7 +1434,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Sanitize and fetch user id
         $params  = dt_recursive_sanitize_array( $params );
-        $user_id = $params['parts']['post_id'];
+        $user_id = (int) $params['parts']['post_id'];
 
         // Fetch all assigned posts
         $data = [];
@@ -1446,7 +1445,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             wp_set_current_user( $user_id );
 
             // Fetch all assigned posts
-            $posts = $this->list_reports( $params['limit'] ?? 5, '-submit_date', 'me' );
+            $posts = $this->list_reports( min( max( (int) ( $params['limit'] ?? 5 ), 1 ), 50 ), '-submit_date', 'me' );
 
             // Revert to original user
             if ( ! empty( $original_user ) && isset( $original_user->ID ) ) {
@@ -1497,7 +1496,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         $field_settings  = DT_Posts::get_post_field_settings( 'reports', false );
         $link_obj        = Disciple_Tools_Bulk_Magic_Link_Sender_API::fetch_option_link_obj( $params['link_obj_id'] );
         $fields_response = [];
-        $user_id         = $params['parts']['post_id'];
+        $user_id         = (int) $params['parts']['post_id'];
 
         foreach ( $fields as $field ) {
             if ( self::is_field_enabled( $link_obj, $field['id'] ) ) {
@@ -1542,7 +1541,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Sanitize and fetch user id.
         $params  = dt_recursive_sanitize_array( $params );
-        $user_id = $params['parts']['post_id'];
+        $user_id = (int) $params['parts']['post_id'];
 
         // Update logged-in user state as required.
         $original_user = wp_get_current_user();
@@ -1550,7 +1549,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Fetch corresponding reports post record.
         $response = [];
-        $post     = DT_Posts::get_post( 'reports', $params['post_id'], false );
+        $post     = $this->is_link_user_report( $params['post_id'], $user_id ) ? DT_Posts::get_post( 'reports', $params['post_id'], false ) : null;
         if ( ! empty( $post ) && ! is_wp_error( $post ) ) {
 
             // Now, source corresponding fields for given link object.
@@ -1580,7 +1579,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             // Return findings...
             $response['post']     = $post;
             $response['fields']   = $fields_response;
-            $response['comments'] = DT_Posts::get_post_comments( 'reports', $params['post_id'], false, 'all', [ 'number' => $params['comment_count'] ] );
+            $response['comments'] = DT_Posts::get_post_comments( 'reports', $params['post_id'], false, 'all', [ 'number' => min( max( (int) $params['comment_count'], 1 ), 50 ) ] );
             $response['last']     = $this->list_reports( 1, '-submit_date', $user_id ?? 'me' )['posts'][0] ?? null;
             $response['success']  = true;
 
@@ -1594,6 +1593,11 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         }
 
         return $response;
+    }
+
+    // The survey app only works on reports assigned to the link's user.
+    private function is_link_user_report( $post_id, $user_id ): bool {
+        return get_post_type( (int) $post_id ) === 'reports' && get_post_meta( (int) $post_id, 'assigned_to', true ) === 'user-' . (int) $user_id;
     }
 
     private function is_field_enabled( $link_obj, $field_id ): bool {
@@ -1623,8 +1627,16 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         $updates = [];
 
+        // Only survey fields may be written, using their configured field type.
+        $survey_field_ids = array_column( self::build_meta_report_survey_collection_fields(), 'id' );
+        $field_settings   = DT_Posts::get_post_field_settings( 'reports', false );
+
         // First, capture and package incoming DT field values
         foreach ( $params['fields'] ?? [] as $field ) {
+            if ( ! in_array( $field['id'] ?? '', $survey_field_ids, true ) ) {
+                continue;
+            }
+            $field['type'] = $field_settings[ $field['id'] ]['type'] ?? '';
             switch ( $field['type'] ) {
                 case 'number':
                 case 'textarea':
@@ -1774,12 +1786,14 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             }
 
             // By default, assign to user.
-            $updates['assigned_to'] = 'user-' . $params['parts']['post_id'];
+            $updates['assigned_to'] = 'user-' . (int) $params['parts']['post_id'];
         }
 
         // Update/Create post record accordingly, based on incoming flags.
         if ( $params['post_state'] == 'new' ) {
             $updated_post = DT_Posts::create_post( 'reports', $updates, false, false );
+        } else if ( ! $this->is_link_user_report( $params['post_id'], $params['parts']['post_id'] ) ) {
+            $updated_post = null;
         } else {
             // Run as the link user so core permission checks apply.
             $original_user_id = get_current_user_id();
