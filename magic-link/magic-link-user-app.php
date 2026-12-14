@@ -1447,7 +1447,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             wp_set_current_user( $user_id );
 
             // Fetch all assigned posts
-            $posts = $this->list_reports( $params['limit'] ?? 5, '-submit_date', 'me' );
+            $posts = $this->list_reports( min( max( (int) ( $params['limit'] ?? 5 ), 1 ), 50 ), '-submit_date', 'me' );
 
             // Revert to original user
             if ( ! empty( $original_user ) && isset( $original_user->ID ) ) {
@@ -1581,7 +1581,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             // Return findings...
             $response['post']     = $post;
             $response['fields']   = $fields_response;
-            $response['comments'] = DT_Posts::get_post_comments( 'reports', $params['post_id'], false, 'all', [ 'number' => $params['comment_count'] ] );
+            $response['comments'] = DT_Posts::get_post_comments( 'reports', $params['post_id'], false, 'all', [ 'number' => min( max( (int) $params['comment_count'], 1 ), 50 ) ] );
             $response['last']     = $this->list_reports( 1, '-submit_date', $user_id ?? 'me' )['posts'][0] ?? null;
             $response['success']  = true;
 
@@ -1629,8 +1629,16 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         $updates = [];
 
+        // Only survey fields may be written, using their configured field type.
+        $survey_field_ids = array_column( self::build_meta_report_survey_collection_fields(), 'id' );
+        $field_settings   = DT_Posts::get_post_field_settings( 'reports', false );
+
         // First, capture and package incoming DT field values
         foreach ( $params['fields'] ?? [] as $field ) {
+            if ( ! in_array( $field['id'] ?? '', $survey_field_ids, true ) ) {
+                continue;
+            }
+            $field['type'] = $field_settings[ $field['id'] ]['type'] ?? '';
             switch ( $field['type'] ) {
                 case 'number':
                 case 'textarea':
