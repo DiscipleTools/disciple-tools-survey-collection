@@ -194,14 +194,15 @@ class Disciple_Tools_Survey_Collection_Tile {
                 $magic_link_apps = dt_get_registered_types();
                 $rsc_app         = $magic_link_apps['report-survey']['my'] ?? null;
                 $meta_key        = ! empty( $rsc_app ) ? $rsc_app['meta_key'] : null;
-                $rsc_ml_key      = ! empty( $meta_key ) ? get_user_option( $meta_key, $corresponds_to_user ) : null;
+                $can_see_rsc_ml  = ( (int) $corresponds_to_user === get_current_user_id() ) || current_user_can( 'dt_all_access_contacts' );
+                $rsc_ml_key      = ( $can_see_rsc_ml && ! empty( $meta_key ) ) ? get_user_option( $meta_key, $corresponds_to_user ) : null;
                 $has_rsc_ml_key  = false;
 
                 // Fetch existing link or auto-create one if needed.
                 if ( ! empty( $rsc_ml_key ) ) {
                     $has_rsc_ml_key = true;
 
-                } else if ( ! empty( $meta_key ) ) {
+                } else if ( $can_see_rsc_ml && ! empty( $meta_key ) ) {
                     $rsc_ml_key = dt_create_unique_key();
                     update_user_option( $corresponds_to_user, $meta_key, $rsc_ml_key );
                     $has_rsc_ml_key = true;
