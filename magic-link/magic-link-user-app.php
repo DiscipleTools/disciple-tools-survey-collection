@@ -1436,7 +1436,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Sanitize and fetch user id
         $params  = dt_recursive_sanitize_array( $params );
-        $user_id = $params['parts']['post_id'];
+        $user_id = (int) $params['parts']['post_id'];
 
         // Fetch all assigned posts
         $data = [];
@@ -1498,7 +1498,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
         $field_settings  = DT_Posts::get_post_field_settings( 'reports', false );
         $link_obj        = Disciple_Tools_Bulk_Magic_Link_Sender_API::fetch_option_link_obj( $params['link_obj_id'] );
         $fields_response = [];
-        $user_id         = $params['parts']['post_id'];
+        $user_id         = (int) $params['parts']['post_id'];
 
         foreach ( $fields as $field ) {
             if ( self::is_field_enabled( $link_obj, $field['id'] ) ) {
@@ -1543,7 +1543,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
 
         // Sanitize and fetch user id.
         $params  = dt_recursive_sanitize_array( $params );
-        $user_id = $params['parts']['post_id'];
+        $user_id = (int) $params['parts']['post_id'];
 
         // Update logged-in user state as required.
         $original_user = wp_get_current_user();
@@ -1780,7 +1780,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             }
 
             // By default, assign to user.
-            $updates['assigned_to'] = 'user-' . $params['parts']['post_id'];
+            $updates['assigned_to'] = 'user-' . (int) $params['parts']['post_id'];
         }
 
         // Update/Create post record accordingly, based on incoming flags.
