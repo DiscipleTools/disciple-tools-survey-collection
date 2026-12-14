@@ -436,7 +436,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 if (dialog && field['name'] && field['description']) {
 
                     // Update dialog div
-                    $(dialog).empty().append(field['description']);
+                    $(dialog).empty().text(field['description']);
 
                     // Refresh dialog config
                     dialog.dialog({
