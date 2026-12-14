@@ -373,9 +373,10 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 // Iterate over returned posts
                 if (data['posts']) {
                     data['posts'].forEach(v => {
-                        let html = `<tr id="report_${window.lodash.escape(v.id)}" class="report-list-item" onclick="get_assigned_report_details('${window.lodash.escape(v.id)}', '${window.lodash.escape(v.name)}');">
+                        let html = jQuery(`<tr id="report_${window.lodash.escape(v.id)}" class="report-list-item">
                                 <td>${window.lodash.escape(v.name)}</td>
-                            </tr>`;
+                            </tr>`);
+                        html.on('click', () => get_assigned_report_details(v.id, v.name));
                         table.find('tbody').append(html);
                     });
                 }
@@ -553,7 +554,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 let report_name = jQuery('#report_name');
 
                 // Update report name
-                report_name.html(post_name);
+                report_name.text(post_name);
 
                 // Refresh report list item highlights
                 window.refresh_report_list_item_highlights(post_id);
