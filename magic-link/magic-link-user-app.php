@@ -1787,6 +1787,9 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
             $updated_post = DT_Posts::update_post( 'reports', $params['post_id'], $updates, false, true );
 
             wp_set_current_user( $original_user_id );
+            if ( ! is_user_logged_in() ) {
+                $this->update_user_logged_in_state();
+            }
         }
         if ( empty( $updated_post ) || is_wp_error( $updated_post ) ) {
             if ( is_wp_error( $updated_post ) ) {
