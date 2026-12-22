@@ -1468,7 +1468,7 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
     }
 
     private function list_reports( $limit, $sort, $assigned_to ): array {
-        return DT_Posts::list_posts( 'reports', [
+        $reports = DT_Posts::list_posts( 'reports', [
             'limit'  => $limit,
             'sort'   => $sort,
             'fields' => [
@@ -1483,6 +1483,8 @@ class Disciple_Tools_Survey_Collection_Magic_User_App extends DT_Magic_Url_Base 
                 ]
             ]
         ] );
+
+        return is_wp_error( $reports ) ? [] : $reports;
     }
 
     public function new_post( WP_REST_Request $request ) {
